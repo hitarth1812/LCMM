@@ -1,0 +1,4 @@
+# Trained weights (~213 MB) are not tracked in git.
+checkpoint/*.pt
+*.bin
+*.npy
