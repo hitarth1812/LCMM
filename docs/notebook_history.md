@@ -15,3 +15,7 @@
 - **v1 → v2**: input is the uploaded dataset `hitarthkhatiwala/lcmm-output`; a checkpoint that Kaggle auto-extracted into a folder is re-zipped so `torch.load` works.
 - **v2 → v3**: if tokenizer/tokens/docs are missing they are rebuilt exactly as in training; aborts if first-batch loss > 7.0 (tokenizer/data mismatch guard).
 - **v3 → v4**: Section F — gap evaluation (prefix ends G = 0/128/256/512 tokens before the suffix).
+
+## v5 (training `train_v5`, evaluation `eval_suite_v5_1`)
+- **Training:** hybrid writer (fixed last 16 tokens + learned picks), `WRITER="tail"` control, M=32, `MEM_DROPOUT=0.1`, `TOKEN_BUDGET` 500M, speed calibration at steps 1500–2500, evals on a fixed step grid, clip-rate and writer grad-norm logging; optional `STATE_SLOTS`, `ENC_BIDIR=False`, `GAP_MAX`. See [v5_findings.md](v5_findings.md).
+- **Evaluation:** loads v5 and v4 checkpoints; state-slot ablations; writer-only picks reported separately from the fixed tail; attention share on state slots; Section G (which prefix chunk carries the value) and Section H (gain by repeat count).

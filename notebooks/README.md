@@ -7,7 +7,8 @@ All notebooks target **Kaggle (GPU T4 ×1)**. Use the highest version of each ki
 |---|---|---|
 | `train_v1.ipynb` | superseded | first version |
 | `train_v2.ipynb` | superseded | fp32 norm safety, zero-init cross-attn output, writer gradient test, `random` writer test |
-| `train_v4.ipynb` | **current** | adds streaming Wikipedia from Hugging Face / Kaggle Structured Contents as data sources |
+| `train_v4.ipynb` | superseded | adds streaming Wikipedia from Hugging Face / Kaggle Structured Contents as data sources |
+| `train_v5.ipynb` | **current** | fixes from the v4 eval: hybrid writer (16 fixed tail + learned picks), M=32, memory dropout, 500M tokens, fixed-step eval grid; optional state slots and forward-only encoder |
 
 `MODE` / `WRITER` in the config cell select the run: `lcmm/learned` (proposed), `full_context` (upper bound), `suffix_only` (lower bound), `lcmm/norm`, `lcmm/random`.
 
@@ -17,9 +18,10 @@ All notebooks target **Kaggle (GPU T4 ×1)**. Use the highest version of each ki
 | `eval_suite_v1.ipynb` | superseded | sections A–E |
 | `eval_suite_v2.ipynb` | superseded | reads the uploaded `lcmm-output` dataset, re-packs Kaggle-extracted checkpoint folders |
 | `eval_suite_v3.ipynb` | superseded | rebuilds tokenizer/tokens/docs if not attached; data-mismatch guard |
-| `eval_suite_v4.ipynb` | **current** | adds Section F (gap evaluation) |
+| `eval_suite_v4.ipynb` | superseded | adds Section F (gap evaluation) |
+| `eval_suite_v5_1.ipynb` | **current** | for v5 checkpoints (also loads v4): state-slot ablations, writer-only picks, Sections G (chunk value) and H (repeat count) |
 
-Needs `ckpt_lcmm_learned.pt`, `tokens_hf.bin`, `docs_hf.npy`, `tokenizer_hf.json`. Writes `eval_suite_<run>.json` plus figures.
+Needs a checkpoint (`ckpt_lcmm_learned.pt` for v4, `ckpt_lcmm_hybrid16_M32.pt` for v5), `tokens_hf.bin`, `docs_hf.npy`, `tokenizer_hf.json`. Writes `eval_suite_<run>.json` plus figures.
 
 ## Executed runs: `runs/` (these have outputs)
 | File | Original Kaggle download | What it is |
@@ -28,4 +30,6 @@ Needs `ckpt_lcmm_learned.pt`, `tokens_hf.bin`, `docs_hf.npy`, `tokenizer_hf.json
 | `eval_suite_v3_executed.ipynb` | `notebook54929bab1a (1).ipynb` | eval suite run, sections A–E |
 | `eval_suite_v4_executed.ipynb` | `notebook54929bab1a (2).ipynb` | eval suite run incl. Section F and extra probes (latest) |
 
-Results from these are summarised in [../docs/findings.md](../docs/findings.md).
+| `eval_suite_v5_hybrid16_M32_executed.ipynb` | `notebooke28cdac39e.ipynb` | v5 eval suite run on `lcmm_hybrid16_M32` (step 86,469), sections A–H (**most recent**) |
+
+Results: v4 in [../docs/findings.md](../docs/findings.md), v5 in [../docs/v5_findings.md](../docs/v5_findings.md).

@@ -16,12 +16,13 @@ LCMM/
 ├── README.md                  ← you are here
 ├── docs/
 │   ├── model_summary.md       architecture, config, parameter count, training facts
-│   ├── findings.md            what is verified, what each eval measures, results table
+│   ├── findings.md            v4 run: what each eval measures, results, conclusions
+│   ├── v5_findings.md         v5 run (hybrid16_M32): results and conclusions
 │   └── notebook_history.md    what changed between notebook versions
 ├── notebooks/
 │   ├── README.md              which notebook to run, in what order
-│   ├── training/              train_v1 / v2 / v4   (Kaggle T4, ≤12 h)
-│   ├── evaluation/            eval_suite_v1 … v4   (no retraining, paired bootstrap CIs)
+│   ├── training/              train_v1 / v2 / v4 / v5   (Kaggle T4, ≤12 h)
+│   ├── evaluation/            eval_suite_v1 … v5_1   (no retraining, paired bootstrap CIs)
 │   └── runs/                  executed Kaggle notebooks WITH outputs (source of all results)
 └── checkpoint/                ckpt_lcmm_learned.pt  (not tracked by git, see .gitignore)
 ```
@@ -36,9 +37,14 @@ LCMM/
 | Memory | M=64 slots chosen from P=1024 prefix tokens by a learned MLP scorer |
 | Checkpoint | step 90,069 / 96,854 planned, 10.76 h of training |
 
-## Headline findings
+## Headline findings (v4)
 - Memory helps: suffix loss 3.716 vs 4.280 with no memory (−0.56 nats); val ppl 41.4.
 - The learned writer beats random/norm/stride, but only just beats a fixed last-64 memory (−0.017 nats). It is largely recency-driven and does not favour rare tokens.
 - 93% of the benefit survives a 512-token gap, but exact recall of a planted fact (needle probe) fails.
 
-Start with [docs/model_summary.md](docs/model_summary.md), then [docs/findings.md](docs/findings.md).
+## Headline findings (v5, hybrid16_M32)
+- Fair no-memory baseline: memory gain 0.173 nats (3.704 vs 3.877). Wrong memory is worse than none (+0.313).
+- The writer now picks rare tokens (0.486 vs 0.360 in the prefix) but a fixed last-32 memory matches the whole memory to within 0.003 nats.
+- 74% of the benefit remains at a 512-token gap. Needle recall appears only when the needle is in the stored tail.
+
+Start with [docs/model_summary.md](docs/model_summary.md), then [docs/findings.md](docs/findings.md) (v4) and [docs/v5_findings.md](docs/v5_findings.md) (v5).
