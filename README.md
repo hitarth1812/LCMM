@@ -48,4 +48,4 @@ LCMM/
 - The writer now picks rare tokens (0.486 vs 0.360 in the prefix) but a fixed last-32 memory matches the whole memory to within 0.003 nats.
 - 74% of the benefit remains at a 512-token gap. Needle recall appears only when the needle is in the stored tail.
 
-Start with [docs/model_summary.md](docs/model_summary.md), then [docs/findings.md](docs/findings.md) (v4) [docs/v5_findings.md](docs/v5_findings.md) (v5), and the cross-version report [docs/version_comparison.md](docs/version_comparison.md).
+Start with [docs/model_summary.md](docs/model_summary.md), then [docs/findings.md](docs/findings.md) (v4), [docs/v5_findings.md](docs/v5_findings.md) (v5), and the cross-version report [docs/version_comparison.md](docs/version_comparison.md).
