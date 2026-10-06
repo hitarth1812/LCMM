@@ -17,6 +17,7 @@ LCMM/
 │
 ├── docs/
 │   ├── model_summary.md          architecture, config, parameter count, caveats
+│   ├── model_pipeline.md         full pipeline diagram, all components, train vs eval path, version deltas
 │   ├── notebook_history.md       what changed in every notebook version
 │   ├── findings.md               v4 run (lcmm/learned, M=64): full results
 │   ├── v5_findings.md            v5 run (hybrid16_M32) measured with eval v5_1
@@ -73,7 +74,7 @@ flowchart LR
     MD["Memory dropout 10%<br/>(training only)"] -.-> M
 ```
 
-v4 differs only in the memory: 64 slots, all chosen by the writer, no fixed tail, no memory dropout.
+v4 differs only in the memory: 64 slots, all chosen by the writer, no fixed tail, no memory dropout. The detailed component-by-component pipeline is in [docs/model_pipeline.md](docs/model_pipeline.md).
 
 ### 2.2 Research workflow (how each version was produced)
 

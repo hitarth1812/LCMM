@@ -17,6 +17,7 @@ LCMM/
 ├── PROJECT_OVERVIEW.md        structure, flowcharts, all findings and conclusions to date
 ├── docs/
 │   ├── model_summary.md       architecture, config, parameter count, training facts
+│   ├── model_pipeline.md      end-to-end pipeline diagram, every component, version deltas
 │   ├── findings.md            v4 run: what each eval measures, results, conclusions
 │   ├── v5_findings.md         v5 run (hybrid16_M32) measured with eval v5_1
 │   ├── v5_2_findings.md       same checkpoint, eval v5_2 (corrected measurements)
