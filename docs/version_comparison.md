@@ -2,7 +2,7 @@
 
 Only **v4** and **v5** have executed runs with measured results (`notebooks/runs/`). v1–v3 training notebooks were never executed in the files available, and the v1–v3 eval notebooks were only run against the v4 checkpoint (`eval_suite_v3_executed`), so they have no results of their own. This report therefore compares the code changes across all versions and the measured behaviour of v4 vs v5.
 
-Sources: [findings.md](findings.md) (v4), [v5_findings.md](v5_findings.md) (v5), [notebook_history.md](notebook_history.md).
+Sources: [findings.md](findings.md) (v4), [v5_findings.md](v5_findings.md) and [v5_2_findings.md](v5_2_findings.md) (v5; v5_2 corrects two v5_1 measurements and takes precedence), [notebook_history.md](notebook_history.md).
 
 ## 1. How the versions differ
 
@@ -59,9 +59,10 @@ Both are 17.8M-parameter `lcmm` models evaluated with the same method (1,024 hel
 | Tail share of own gain | 97% | 98% |
 | Own − tail across gaps G=0…512 | −0.016 … −0.012 | −0.0008 … −0.0003 |
 | Beats random / norm / stride? | yes (by 0.12–0.23) | yes (by 0.06–0.14) |
-| Drop top-k scored vs drop random-k (k=16) | 0.017 vs 0.004 (scored hurts more) | 0.029 vs 0.035 (**no difference**) |
+| Drop top-k scored vs drop random-k | 0.017 vs 0.004 at k=16 (scored hurts more) | v5_2, within writer picks: top − random = +0.001–0.002 val, +0.007–0.011 recall (**CIs above 0**) |
+| Value of writer picks on top of tail (v5_2) | n/a | 0.023 nats overall, 0.100 on recall |
 
-In v4 the writer's ranking carried a little information beyond recency. In v5 the fixed tail already covers that ground, and the ranking of the remaining slots is no better than random.
+In both versions the writer's ranking carries some information. In v5 (v5_2 measurement) the effect is small but significant, and concentrated on rare-token recall.
 
 ### What the writer selects
 | | v4 | v5 |
@@ -78,7 +79,8 @@ In v4 the writer's ranking carried a little information beyond recency. In v5 th
 |---|---|---|
 | Effective slots (after layer 2 / 5) | 20.9 / 16.2 of 64 | 6.8 / 6.8 of 32 |
 | Slots with < 1/(4M) attention mass | 19% / 12% | 33% / 19% |
-| Spearman(writer score, attention) | −0.69 / −0.42 | −0.30 / −0.25 |
+| Spearman(writer score, attention) | −0.69 / −0.42 | ~0 over writer picks (−0.016 / +0.010, v5_2); v5_1's −0.30 / −0.25 was an artefact |
+| Attention share on fixed tail / writer picks | n/a | 82% / 18% and 72% / 28% |
 | Gate mean | 0.18 / 0.34 | 0.20 / 0.36 |
 
 ### Long range and recall
@@ -96,7 +98,7 @@ In v4 the writer's ranking carried a little information beyond recency. In v5 th
 
 ## 3. Reading the comparison
 1. **v5 delivered the engineering fixes it targeted:** a fair no-memory baseline, a writer that selects rare tokens, a more diverse token selection, and a needle probe that shows recall when the needle is in the stored tail.
-2. **It did not make the learned writer matter.** The fixed tail recovers 97–98% of the gain in both versions, and in v5 the learned ranking is statistically indistinguishable from random. The v4 gap-evaluation advantage (own beats tail) shrank by an order of magnitude.
+2. **The learned writer matters only a little.** The fixed tail recovers 97–98% of the gain in both versions. In v5 the writer picks add 0.023 nats overall and 0.100 on rare recall over the tail, and their ranking beats random (v5_2). The v4 gap-evaluation advantage (own beats tail) shrank by an order of magnitude.
 3. **Part of the apparent drop in memory gain (0.564 → 0.173) is a measurement correction, not a regression.** v4 compared against a baseline the model never saw in training. v5's wrong-memory-is-worse-than-none result (0.313 vs 0.173) is the more trustworthy picture of how the decoder relies on its memory.
 4. **v5 stores less in total.** With M=32 and 7 effective slots, v5 retains less benefit at long gaps (74% vs 93%, partly because the baseline changed), and exact-position storage matters more (29% of recalled tokens are exact hits).
 5. **Neither version recalls a planted fact exactly** (0 exact matches at every depth).

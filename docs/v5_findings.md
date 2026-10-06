@@ -1,5 +1,7 @@
 # v5 run: hybrid16_M32
 
+> **Correction (eval v5_2):** two results on this page were measurement artefacts of eval v5_1 and are superseded by [v5_2_findings.md](v5_2_findings.md): (1) the writer's ranking *is* better than random within its own picks (+0.001–0.002 val, +0.007–0.011 recall, CIs above 0), and the picks add 0.023 nats (0.100 on recall) on top of the tail; (2) the score–attention correlation is ~0 over writer picks, not negative. Everything else on this page is unchanged in v5_2.
+
 Executed notebook: [`notebooks/runs/eval_suite_v5_hybrid16_M32_executed.ipynb`](../notebooks/runs/eval_suite_v5_hybrid16_M32_executed.ipynb) (original download `notebooke28cdac39e.ipynb`). Sources: [`train_v5.ipynb`](../notebooks/training/train_v5.ipynb), [`eval_suite_v5_1.ipynb`](../notebooks/evaluation/eval_suite_v5_1.ipynb).
 
 All numbers are read from the executed notebook (paired bootstrap 95% CIs, 1,024 fixed held-out windows). The training notebook for this run was not executed in the files I have, so the final training metrics are not available. The one exception is the mid-training eval line you pasted (step 28,500, section 4).
@@ -52,7 +54,7 @@ The no-memory baseline is in-distribution here, so 0.173 is a fair gain. The v4 
 - **But the picks are still near the end.** 81% of the writer's picks fall within the last 64 prefix tokens (uniform would be 4.8%).
 - Stored tokens are diverse: 8,468 distinct ids, entropy 11.5 bits, top-10 share 12.4% (v4: 4,114 ids, 7.7 bits, 39%).
 - Decoder attention uses few slots: effective slots **6.8 of 32** at both cross-attention layers. 33% and 19% of slots get < 1/(4M) of the mass. Gate means 0.20 and 0.36.
-- Spearman(writer score, attention) is still negative (−0.30, −0.25), though weaker than v4.
+- Spearman(writer score, attention) is still negative (−0.30, −0.25), though weaker than v4. *(Artefact: v5_2 measures ~0 over writer picks only.)*
 
 ### 3.4 Section D: needle probe (zero-shot)
 | Depth | Needle + memory NLL | No memory | Needle absent | Exact match | Answer tokens stored |
@@ -83,7 +85,7 @@ Slots from the last 64 tokens: about 70% at every G. Retention is lower than v4'
 
 ## 4. Conclusions
 1. **v5 fixed the writer's rare-token selectivity** (0.486 stored vs 0.360 in the prefix, up from 0.109 in v4) and made the no-memory baseline fair.
-2. **The learned part still adds almost nothing over a fixed tail.** Tail-32 matches own memory to within 0.003 nats and gets 98% of the gain, and own − tail is within ±0.001 at every gap. Dropping the writer's top picks hurts no more than dropping random ones.
+2. **The learned part still adds almost nothing over a fixed tail.** Tail-32 matches own memory to within 0.003 nats and gets 98% of the gain, and own − tail is within ±0.001 at every gap. Dropping the writer's top picks hurts no more than dropping random ones. *(Corrected in v5_2: within writer picks the ranking is significantly better than random, and the picks add 0.023 nats overall, 0.100 on recall.)*
 3. **The writer's picks are useful but few.** Its 16 picks are rare tokens 81% of the time near the end, they carry document-specific signal (one-shot doc-specific gain 0.49), and the writer top-4 is the best document-specific slice (0.36). Their total effect on loss is small.
 4. **Decoder use is narrow:** about 7 of 32 slots effectively used.
 5. **Long-range retention is 74% at G=512**, and the tail-32 memory retains it equally well, so adjacency is not the whole story but the benefit is not coming from deep storage either.
