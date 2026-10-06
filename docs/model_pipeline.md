@@ -8,78 +8,81 @@ Notation: B = batch (16), P = prefix length (1,024), S = suffix length (256), d 
 
 ## 1. Full pipeline (v5, `WRITER="hybrid"`, default config)
 
+![LCMM v5 pipeline](images/model_pipeline.svg)
+
+The same pipeline as a Mermaid flowchart (GitHub renders it as a diagram):
+
+```mermaid
+flowchart TB
+    W["Wikipedia window<br/>1,281 BPE tokens"]
+    W --> P["Prefix tokens w[0:1024]<br/>never seen by the decoder"]
+    W --> S["Suffix tokens w[1024:1280]<br/>targets = next token"]
+
+    subgraph ENC["Prefix path: encoder"]
+        direction TB
+        P --> E0["Token embedding<br/>(shared table)"]
+        E0 --> E1["Encoder: 2 × bidirectional Mamba (SSD)<br/>forward + backward scan, residual"]
+        E1 --> E2["enc_norm → states h1 … h1024"]
+        E2 --> T["Fixed tail<br/>states at last 16 positions<br/>no score, no gradient"]
+        E2 --> WR["Laya Writer<br/>MLP scores positions 0–1007<br/>top-16 (Gumbel in training)"]
+        T --> MEM["Memory bank, M = 32<br/>[16 writer picks | 16 tail]<br/>+ slot position embedding<br/>mem_norm × straight-through factor"]
+        WR --> MEM
+    end
+
+    subgraph DEC["Suffix path: decoder"]
+        direction TB
+        S --> D0["Token embedding<br/>(same shared table)"]
+        D0 --> L1["Mamba layers 1–3 (causal)"]
+        L1 --> X1["Gated cross-attention #1"]
+        X1 --> L2["Mamba layers 4–6 (causal)"]
+        L2 --> X2["Gated cross-attention #2"]
+        X2 --> H["final_norm → tied LM head"]
+        H --> LOSS["Cross-entropy on 256 suffix tokens"]
+    end
+
+    MEM -. "keys, values" .-> X1
+    MEM -. "keys, values" .-> X2
+
+    classDef enc fill:#dbeafe,stroke:#1d4ed8,color:#0f172a
+    classDef wr fill:#fff7ed,stroke:#c2410c,color:#0f172a
+    classDef mem fill:#dcfce7,stroke:#15803d,color:#0f172a
+    classDef dec fill:#f3e8ff,stroke:#7e22ce,color:#0f172a
+    classDef io fill:#f1f5f9,stroke:#475569,color:#0f172a
+    class P,E0,E1,E2 enc
+    class WR wr
+    class T,MEM,X1,X2 mem
+    class S,D0,L1,L2 dec
+    class W,H,LOSS io
 ```
- Wikipedia article ──► BPE tokenizer (16,384 vocab) ──► window of P + S + 1 = 1,281 tokens
-                                                              │
-                 ┌────────────────────────────────────────────┴─────────────────────────────┐
-                 ▼                                                                          ▼
-   PREFIX  w[0 : 1024]  (context, never seen by the decoder)          SUFFIX input  w[1024 : 1280]
-                 │                                                     targets      w[1025 : 1281]  (shifted by 1)
-         ┌───────▼─────────┐                                                        │
-         │ Token embedding │  16,384 × 384  (SHARED with decoder + LM head)          │
-         └───────┬─────────┘                                                        │
-         ┌───────▼─────────────────────────┐                                ┌───────▼─────────┐
-         │ ENCODER: 2 × BiLayer            │                                │ Token embedding │ (same shared table)
-         │  RMSNorm → fwd SSD scan         │  ENC_BIDIR=False → causal       └───────┬─────────┘
-         │         + bwd SSD scan (flipped)│  layers (forward only)                  │
-         │  + residual                     │                                        │
-         └───────┬─────────────────────────┘                                        │
-         ┌───────▼────────┐                                                         │
-         │ enc_norm       │  RMSNorm → hidden states h_1 … h_1024  (B × 1024 × 384)  │
-         └───────┬────────┘                                                         │
-       ┌─────────┴──────────────────────┐                                           │
-       ▼                                ▼                                           │
-┌────────────────────┐   ┌───────────────────────────────────┐                      │
-│ FIXED TAIL         │   │ LAYA WRITER                       │                      │
-│ states at the last │   │ MLP 384→384→GELU→1 = score s_i     │                      │
-│ K=16 positions     │   │ candidates: positions 0 … 1007 only│                      │
-│ (1008 … 1023)      │   │ (tail excluded)                    │                      │
-│ no score, no grad  │   │ train: Gumbel top-k, τ 1.0 → 0.1   │                      │
-└─────────┬──────────┘   │ eval : plain top-k                 │                      │
-          │              │ picks M−K = 16, sorted by position │                      │
-          │              └─────────────────┬─────────────────┘                      │
-          └──────────────┬─────────────────┘                                        │
-                 ┌───────▼────────────────────────────────┐                          │
-                 │ GATHER   [16 writer picks | 16 tail]   │  ordered by position     │
-                 │ + slot position embedding slot_pos(i)  │  1024 × 384 table        │
-                 │ (optional MEM_PROCESSOR: BiLayer)      │                          │
-                 │ mem_norm (RMSNorm)                     │                          │
-                 │ × straight-through factor              │  picks: σ(s_i) − sg + 1  │
-                 │   (value 1 forward, writer grad back)  │  tail : 1 (no gradient)  │
-                 │ (optional STATE_SLOTS: + 48 slots from │                          │
-                 │  encoder final SSM states, projected)  │                          │
-                 └───────┬────────────────────────────────┘                          │
-                         │ MEMORY BANK  M = 32 slots  (B × 32 × 384)                 │
-                         │                                                           ▼
-                         │                   ┌─────────────────────────────────────────────────────┐
-                         │                   │ DECODER (causal, 6 layers)                          │
-                         │                   │  L1  CausalLayer: RMSNorm → SSD scan → + residual   │
-                         │                   │  L2  CausalLayer                                    │
-                         │                   │  L3  CausalLayer                                    │
-                         ├──── K, V ────────►│      GatedCrossAttn #1   (code index 2)             │
-                         │                   │  L4  CausalLayer                                    │
-                         │                   │  L5  CausalLayer                                    │
-                         │                   │  L6  CausalLayer                                    │
-                         └──── K, V ────────►│      GatedCrossAttn #2   (code index 5)             │
-                                             └───────────────────────┬─────────────────────────────┘
-                                                                     │
-       GatedCrossAttn (each):  xn = RMSNorm(x)                       │
-         Q = xn·Wq   K,V = mem·Wkv   6 heads × 64, no mask           │
-         a = softmax(QKᵀ/√64)·V                                      │
-         x ← x + keep · σ(Wg·xn + bg) ⊙ (a·Wo)                       │
-         Wo zero-initialised (starts as plain Mamba), gate 0.5 at init│
-         keep = 0 for 10% of samples in training (MEM_DROPOUT)       │
-                                                                     ▼
-                                                     ┌───────────────────────────────┐
-                                                     │ final_norm (RMSNorm)          │
-                                                     │ LM head = embeddingᵀ (tied)   │
-                                                     │ logits B × 256 × 16,384       │
-                                                     └───────────────┬───────────────┘
-                                                                     ▼
-                                                 cross-entropy on the 256 suffix targets
-                                                 (AdamW β=(0.9, 0.95), wd 0.1, LR 1.5e-3,
-                                                  warmup 500, cosine to 10%, clip 1.0)
+
+Plain-text version (fits a narrow screen):
+
 ```
+Wikipedia window (1,281 tokens)
+ │
+ ├─► PREFIX w[0:1024]                 ├─► SUFFIX w[1024:1280]
+ │     │                              │     │
+ │   Token embedding (shared)         │   Token embedding (shared)
+ │     │                              │     │
+ │   Encoder: 2 × Bi-Mamba            │   Mamba layer 1
+ │   (fwd + bwd scan)                 │   Mamba layer 2
+ │     │                              │   Mamba layer 3
+ │   enc_norm → h1 … h1024            │     │
+ │     │                              │   Cross-attn #1 ◄── memory
+ │     ├─► Fixed tail (last 16)       │     │
+ │     └─► Laya Writer (top 16        │   Mamba layer 4
+ │         of positions 0–1007)       │   Mamba layer 5
+ │           │                        │   Mamba layer 6
+ │   MEMORY: 32 slots                 │     │
+ │   [16 picks | 16 tail]             │   Cross-attn #2 ◄── memory
+ │   + slot position embedding        │     │
+ │   mem_norm × straight-through      │   final_norm → tied LM head
+ │     │                              │     │
+ │     └──── keys, values ──► both    │   loss on 256 suffix tokens
+ │           cross-attn blocks        │
+```
+
+Each gated cross-attention computes `x ← x + keep · σ(Wg·RMSNorm(x)) ⊙ (Attn(Q=x, K=V=memory)·Wo)`, with 6 heads of 64, no mask, `Wo` zero-initialised, and `keep = 0` for 10% of training samples (memory dropout).
 
 ---
 
