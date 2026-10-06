@@ -22,6 +22,7 @@ LCMM/
 │   ├── v5_findings.md         v5 run (hybrid16_M32) measured with eval v5_1
 │   ├── v5_2_findings.md       same checkpoint, eval v5_2 (corrected measurements)
 │   ├── version_comparison.md  all versions compared (code changes + v4 vs v5 measured)
+│   ├── literature_review_2025_2026.xlsx  related work 2025–2026: abstract, pipeline, data, method, results
 │   └── notebook_history.md    what changed between notebook versions
 ├── notebooks/
 │   ├── README.md              which notebook to run, in what order

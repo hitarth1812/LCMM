@@ -22,7 +22,8 @@ LCMM/
 │   ├── findings.md               v4 run (lcmm/learned, M=64): full results
 │   ├── v5_findings.md            v5 run (hybrid16_M32) measured with eval v5_1
 │   ├── v5_2_findings.md          same v5 checkpoint re-measured with eval v5_2 (corrected)
-│   └── version_comparison.md     v1→v5 code changes + v4 vs v5 measured comparison
+│   ├── version_comparison.md     v1→v5 code changes + v4 vs v5 measured comparison
+│   └── literature_review_2025_2026.xlsx   23 related papers (Mamba memory, learned cache compression)
 │
 ├── notebooks/
 │   ├── README.md                 which notebook is current, what each run is
