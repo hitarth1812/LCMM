@@ -23,6 +23,7 @@ LCMM/
 │   ├── v5_findings.md            v5 run (hybrid16_M32) measured with eval v5_1
 │   ├── v5_2_findings.md          same v5 checkpoint re-measured with eval v5_2 (corrected)
 │   ├── version_comparison.md     v1→v5 code changes + v4 vs v5 measured comparison
+│   ├── future_upgrades.md        phased roadmap of planned model upgrades
 │   └── literature_review_2025_2026.xlsx   23 related papers (Mamba memory, learned cache compression)
 │
 ├── notebooks/
@@ -195,6 +196,8 @@ In v5 a wrong memory is worse than none, so the decoder really relies on its mem
 | 4 | `log σ(score)` as a cross-attention logit bias | Attention currently ignores writer scores |
 | 5 | `STATE_SLOTS=True`, `ENC_BIDIR=False` | Encoder summary states as memory; head chunk carries only 9% of the gain |
 | 6 | Smaller M (e.g. 16) | Only ~7 of 32 slots are effectively used |
+
+The full roadmap, with success criteria and run order, is in [docs/future_upgrades.md](docs/future_upgrades.md).
 
 ## 7. Caveats
 - Mamba-2 (SSD) blocks in pure PyTorch, not Mamba-3. The "Laya Writer" is a small scorer trained from scratch, not the pretrained Laya model.
