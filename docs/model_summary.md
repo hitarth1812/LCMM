@@ -1,11 +1,15 @@
 # Model summary
 
+> **This page describes the v4 pilot (64 slots).** The primary model is v5 (`lcmm_hybrid16_M32`): the same blocks and parameter count
+> (17,751,017), but 32 slots (last 16 states + 16 writer picks), 10% memory dropout and 500.1M training tokens. The trained last-32 control
+> has no writer and 17,602,792 parameters. See [../PROJECT_OVERVIEW.md](../PROJECT_OVERVIEW.md).
+
 ## Architecture
 | Component | Detail |
 |---|---|
 | Token embedding | 16,384 × 384, tied with the LM head |
 | Encoder | 2 × `BiLayer` (forward + reversed SSD scan, separate params, summed) over the 1024-token prefix |
-| **Laya Writer** | MLP scorer `Linear(384,384) → GELU → Linear(384,1)`; keeps the **top-64** prefix states in original order |
+| **Laya Writer** | MLP scorer `Linear(384,384) → GELU → Linear(384,1)`; v4 keeps the **top-64** prefix states in original order (v5: 16 picks + the last 16 states) |
 | Writer training | Gumbel top-k exploration (τ 1.0 → 0.1) + straight-through weight `σ(score)` applied after `mem_norm` |
 | Slot positions | `Embedding(1024, 384)` added to each kept state, so slots know where they came from |
 | Decoder | 6 causal SSD layers over the 256-token suffix |
@@ -17,13 +21,13 @@
 ## Modes (same targets in every mode)
 | MODE / WRITER | Role |
 |---|---|
-| `lcmm` / `learned` | proposed model |
+| `lcmm` / `learned` | v4 pilot (the primary v5 model uses `hybrid`) |
 | `lcmm` / `norm` | heuristic writer (pre-norm magnitude) |
 | `lcmm` / `random` | selection baseline |
 | `full_context` | decoder reads the whole prefix (upper-ish bound) |
 | `suffix_only` | no prefix access (lower bound) |
 
-## Training setup (from the checkpoint's saved config)
+## Training setup of v4 (from the checkpoint's saved config)
 | | |
 |---|---|
 | Data | `wikimedia/wikipedia` 20231101.en, streamed; ≈150M tokens, articles ≥1281 tokens; 16k BPE tokenizer |

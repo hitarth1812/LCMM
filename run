@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euxo pipefail
+cd "$(dirname "$0")"
+python scripts/quickstart.py       | tee /results/quickstart.txt
+python scripts/custom_selection.py | tee /results/custom_selection.txt

@@ -72,18 +72,18 @@ bootstrap intervals, writer diagnostics) on the saved per-window files. The inpu
 | Phase C single-seed controls | [`../results/phase_c_summary.md`](../results/phase_c_summary.md), `notebooks/runs/train_v6_C*_executed.ipynb`, `train_v6_phaseC_queue_C5_C2_C3_C4partial_executed.ipynb` |
 | Three-seed comparison on one tokenizer | Phase D: **NOT RUN yet** |
 | Needle positive controls, token-level accuracy, top-k, MRR | `eval_needle_v6.ipynb`: **NOT RUN yet** |
-| Measured cost table | local measurement on an RTX 3050 laptop GPU (see `manuscript/final/lcmm_ieee.tex`) |
+| Measured cost table | local measurement on an RTX 3050 laptop GPU (the measurement record is not in this repository) |
 
 ## 7. Artifact availability (what is missing)
 
 | Artifact | Status |
 |---|---|
-| Executed notebooks with outputs (`notebooks/runs/`) | in the repository (not yet committed: see the git status of your checkout) |
+| Executed notebooks with outputs (`notebooks/runs/`) | in the repository |
 | v4 checkpoint (`ckpt_lcmm_learned.pt`, 213 MB) | on the author's disk, excluded from git by `.gitignore` |
 | **v5 checkpoint** (`lcmm_hybrid16_M32`, step 86,469) and its **training log** | **not retained**; the v5 results can be inspected in the executed eval notebook but cannot be re-measured. Only window-level intervals exist for v5 |
-| v6 retrain checkpoint (88,150 steps) and Phase C checkpoints (C0, C1, C2, C3, C5) | exist only as Kaggle notebook outputs; **author to upload them** (for example to a Hugging Face model repo or Zenodo) and replace `[CHECKPOINT_URL]` in `../README.md` |
-| Last-32 control checkpoint (86,469 steps) | on the author's disk and Kaggle; **author to upload it** |
+| v6 retrain checkpoint (88,150 steps) and Phase C checkpoints (C0, C1, C2, C3, C5) | not public; available from the author on request |
+| Last-32 control checkpoint (86,469 steps) | not public; available from the author on request |
 | Per-window results of the control evaluation (`eval_control_bundle.zip`) | **not downloaded yet**; only the rounded tables in the executed notebook (see `../data/README.md`) |
 | C4 (full context, 12 layers) | stopped at step 16,401 of 30,000; unfinished, not reported |
 | Phase D and needle outputs | **NOT RUN yet** |
-| Versioned release | **not created yet**; see `../RELEASE_NOTES.md` for the proposed `v1.0.0` text and the git commands |
+| Versioned release | git tags `v1.0.0` and `v1.0.1`; see [`../RELEASE_NOTES.md`](../RELEASE_NOTES.md) |

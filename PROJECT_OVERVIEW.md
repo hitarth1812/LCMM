@@ -2,7 +2,7 @@
 
 **LCMM (Laya Compressive Memory Mamba)** compresses a 1,024-token prefix into a small set of memory slots and uses them to predict the next 256 tokens. It is a 17.8M-parameter model built from Mamba-2-style (SSD) blocks in pure PyTorch and trained on English Wikipedia on one Kaggle T4.
 
-This page is the single entry point: project structure, flowcharts, and **all findings and conclusions up to the latest run (eval v5_2)**.
+This page is the single entry point: project structure, flowcharts, and **the findings of eval v5_2, updated with the trained last-32 control**. The primary model is v5 (`lcmm_hybrid16_M32`); v4 is an exploratory pilot.
 
 ---
 
@@ -91,8 +91,8 @@ flowchart TD
     D --> R5["Run: hybrid16_M32<br/>86,469 steps"]
     R5 --> E51["Eval v5_1<br/>Sections A–H"]
     E51 --> E52["Eval v5_2<br/>measurement fixes, same checkpoint"]
-    E52 --> F5["Current findings<br/>writer picks rare tokens and adds a small,<br/>significant recall gain; tail does most work"]
-    F5 --> N["Next: trained controls<br/>tail, suffix_only, state slots, forward-only encoder"]
+    E52 --> F5["Current findings<br/>writer picks rare tokens; tail does most work;<br/>no measured benefit of the writer<br/>over a trained last-32 control"]
+    F5 --> N["Next: Phase D (not run)<br/>three seeds per arm, one tokenizer"]
 ```
 
 ### 2.3 Evaluation suite (what every eval run measures)
@@ -147,7 +147,11 @@ In v5 a wrong memory is worse than none, so the decoder really relies on its mem
 - Head of the prefix: 54% of the gain in v4, **9% in v5**. Middle: 59% → 48%.
 - Caveat: the decoder never sees the prefix directly, so the tail also restores text continuity across the cut. Part of its value is the task setup.
 
-### 4.3 The writer: from recency cache to a small, real recall gain
+### 4.3 The writer: from recency cache to rare-token picks, without a measured benefit
+The table below comes from swaps and drops inside decoders trained with their own memory. A last-32 control trained from scratch
+(`v5_control_last32`, no writer, one seed) matches the original v5 hybrid on recall loss (4.4286 vs 4.428) and is 0.0339 nats lower than the
+hybrid retrain (article-clustered 95% CI [-0.0573, -0.0106]). So there is no measured benefit of the learned writer over a trained recency memory.
+
 | | v4 writer | v5 writer picks (v5_2) |
 |---|---|---|
 | Rare-token share stored (prefix: ~0.36) | **0.113** (avoids rare tokens) | **0.614** (prefers rare tokens) |
@@ -181,16 +185,16 @@ In v5 a wrong memory is worse than none, so the decoder really relies on its mem
 
 1. **The compressive memory works.** A 32-slot memory of a 1,024-token prefix reduces suffix loss by 0.17 nats against a fair no-memory baseline, and the gain depends on the right article.
 2. **Most of that gain comes from the end of the prefix.** A fixed tail recovers ~98% of it. The design question is now whether learned selection can add meaningfully on top, not whether memory helps.
-3. **v5 fixed the writer's selection behaviour.** It went from avoiding rare tokens (v4) to strongly preferring them, and its ranking is now statistically better than random.
-4. **The writer's contribution is real but small.** It adds 0.023 nats overall and 0.100 nats on rare-token recall over the tail, and beats extra tail tokens on recall by 0.041.
+3. **v5 fixed the writer's selection behaviour.** It went from avoiding rare tokens (v4) to strongly preferring them, and in the original v5 checkpoint its ranking was statistically better than random.
+4. **No measured benefit of the learned writer over a trained recency memory.** In the original v5 decoder, dropping the picks costs 0.023 nats overall and 0.100 on recall tokens, and swapping them for extra tail tokens costs 0.041 on recall. A last-32 control trained from scratch closes that gap (section 4.3). One seed per model, so this does not show that recency is better.
 5. **The writer is still short-sighted.** 80% of its picks sit in the last 64 tokens and nothing is stored from the first two thirds of the prefix, so long-range one-shot recall remains weak and the needle test fails outside the tail.
 6. **The decoder ignores writer scores** when attending, and uses only about a fifth of the slots.
-7. **Measurement matters.** Two v5_1 conclusions (writer ranking ≈ random, negative score–attention correlation) were artefacts corrected in v5_2. All current claims rest on v5_2.
+7. **Measurement matters.** Two v5_1 conclusions (writer ranking ≈ random, negative score–attention correlation) were artefacts corrected in v5_2. The v5 numbers here rest on v5_2; the control comparison is from `eval_v5_control_last32_executed.ipynb`.
 
 ## 6. Open questions and next steps
 | Priority | Experiment | Why |
 |---|---|---|
-| 1 | Train `WRITER="tail"` with the same steps and data, compare in Section E | All writer-value numbers so far swap inputs into a decoder trained on the hybrid memory |
+| 1 | Phase D: three seeds per arm on one tokenizer (**not run**) | The trained last-32 control has one seed; seed-to-seed variation is not measured |
 | 2 | Train `suffix_only` | Trained lower bound |
 | 3 | Push the writer away from the tail: e.g. exclude the last 64 positions from picks, or train with `GAP_MAX` | 80% of picks overlap the tail's neighbourhood |
 | 4 | `log σ(score)` as a cross-attention logit bias | Attention currently ignores writer scores |
@@ -203,6 +207,6 @@ The full roadmap, with success criteria and run order, is in [docs/future_upgrad
 - Mamba-2 (SSD) blocks in pure PyTorch, not Mamba-3. The "Laya Writer" is a small scorer trained from scratch, not the pretrained Laya model.
 - Swap and chunk tests evaluate the trained decoder on inputs it was not trained with. They suggest, but do not prove, what a model trained that way would do.
 - v4 and v5 differ in data, memory size and memory dropout.
-- Only one seed per run, and no trained baselines yet (Section E found no other checkpoints).
+- Only one seed per full-length run. The only full-length trained baseline is the last-32 control; the 30,000-step Phase C runs mix two tokenizers (see [results/phase_c_summary.md](results/phase_c_summary.md)).
 
 Details: [docs/v5_2_findings.md](docs/v5_2_findings.md), [docs/v5_findings.md](docs/v5_findings.md), [docs/findings.md](docs/findings.md), [docs/version_comparison.md](docs/version_comparison.md).

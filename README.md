@@ -1,13 +1,16 @@
 # LCMM — Laya Compressive Memory Mamba
 
-A small long-context language model that **compresses a 1024-token prefix into 64 memory slots** (6.25%) and uses them to predict the next 256 tokens. Trained on English Wikipedia on a single Kaggle T4.
+A small long-context language model that **compresses a 1,024-token prefix into 32 memory slots** and uses them to predict the next 256 tokens. The slots are the last 16 prefix states (a fixed tail) plus 16 states picked by a learned scorer, the Laya Writer. Trained on English Wikipedia on a single Kaggle T4.
 
 ```
-prefix (1024 tok) ──► bidirectional SSD encoder ──► Laya Writer (top-64 tokens) ──► 64 memory slots
-                                                                                        │ gated cross-attention
-suffix (256 tok)  ──► causal SSD decoder (6 layers) ◄──────────────────────────────────┘ (every 3rd layer)
+prefix (1024 tok) ──► bidirectional SSD encoder ──┬─► fixed tail (last 16 states) ──┬──► 32 memory slots
+                                                  └─► Laya Writer (16 picks) ───────┘          │ gated cross-attention
+suffix (256 tok)  ──► causal SSD decoder (6 layers) ◄──────────────────────────────────────────┘ (every 3rd layer)
                                    └─► next-token logits (tied embedding head)
 ```
+
+This is the primary model (v5, `lcmm_hybrid16_M32`). A **trained last-32 recency control** (`v5_control_last32`) has no writer and
+stores the last 32 states instead. The comparison shows no measured benefit of the learned writer over that trained recency memory.
 
 ## Repository layout
 
@@ -32,6 +35,7 @@ LCMM/
 │   ├── training/              train_v1 … v6, the Phase C / D queues, train_v5_control_last32
 │   ├── evaluation/            eval_suite_v1 … v6, eval_needle_v6, eval_v5_control_last32
 │   └── runs/                  executed Kaggle notebooks WITH outputs
+├── run                        Code Ocean entry point (runs the two CPU demos)
 ├── scripts/                   quickstart.py, custom_selection.py, table and config export
 ├── configs/                   notebook settings as JSON
 ├── data/                      logs and records of the last-32 control run (no large files)
@@ -45,11 +49,20 @@ git clone https://github.com/hitarth1812/lcmm.git
 cd lcmm
 pip install -r requirements.txt        # versions of the control training run (Python 3.12, torch 2.10.0)
 python scripts/quickstart.py           # CPU demo, about 30 s: builds a tiny LCMM, shows what each memory rule keeps
+python scripts/custom_selection.py     # CPU demo: scores a custom memory selection rule on a tiny untrained model
 ```
+The two CPU demos need only `torch` and `numpy`; the other pinned packages are for the notebooks.
+
 Training and the real experiments run on Kaggle (GPU T4 x1); see [notebooks/README.md](notebooks/README.md) and
 [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) (environments, configuration files in `configs/`, which result comes from which
 notebook, regenerating tables with `scripts/reproduce_phaseD_tables.py`, and a table of **unavailable** checkpoints and logs).
-A proposed versioned release is described in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+Release notes: [RELEASE_NOTES.md](RELEASE_NOTES.md).
+
+## Code Ocean capsule
+The `run` script in the repository root is the capsule's entry point. It runs `scripts/quickstart.py` and
+`scripts/custom_selection.py` on the CPU and saves their output to `/results/quickstart.txt` and `/results/custom_selection.txt`.
+Both demos use tiny untrained models and random tokens. The capsule shows that the code runs; it does **not** reproduce the
+paper's numbers, which come from the executed notebooks in `notebooks/runs/`.
 
 ## Quickstart: Evaluating a Custom Selection Rule
 A rule receives the prefix tokens, the encoder states and the memory budget `M`, and returns the prefix positions to keep.
@@ -74,34 +87,50 @@ interval for the difference. `load_setup` needs a checkpoint and the training ru
 The decoder is not retrained, so this tests a swap of slots, not a separately trained selection rule.
 
 ## Pretrained Checkpoints
-Weights are not stored in git. Download link (Hugging Face Hub / Zenodo): `[CHECKPOINT_URL]`
+Weights are not stored in git and are not public. They are available from the author on request.
 
 | File | Training steps | Parameters |
 |---|---|---|
 | `ckpt_v5_control_last32.pt` (no writer, last 32 states) | 86,469 | 17,602,792 |
 | `ckpt_lcmm_hybrid16_M32.pt` (learned hybrid, retrain of v5) | 88,150 | 17,751,017 |
 
-The original v5 checkpoint (step 86,469) is not part of this list; see
+The original v5 checkpoint (step 86,469) and its training log were not retained; see
 [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
 
 ## Quick facts
 
-| | |
-|---|---|
-| Parameters | 17,751,017 |
-| Blocks | Mamba-2-style SSD, pure PyTorch (not Mamba-3, no custom kernels) |
-| Shape | d=384, 2 encoder (bidirectional) + 6 decoder layers, vocab 16,384 |
-| Memory | M=64 slots chosen from P=1024 prefix tokens by a learned MLP scorer |
-| Checkpoint | step 90,069 / 96,854 planned, 10.76 h of training |
+| | Primary model (v5 hybrid) | Trained last-32 control |
+|---|---|---|
+| Run name | `lcmm_hybrid16_M32` | `v5_control_last32` |
+| Memory | M=32 slots: last 16 states + 16 writer picks | M=32 slots: last 32 states, no writer |
+| Parameters | 17,751,017 | 17,602,792 |
+| Training steps | 86,469 (original v5); 88,150 (retrain) | 86,469 |
 
-## Headline findings (v4)
-- Memory helps: suffix loss 3.716 vs 4.280 with no memory (−0.56 nats); val ppl 41.4.
-- The learned writer beats random/norm/stride, but only just beats a fixed last-64 memory (−0.017 nats). It is largely recency-driven and does not favour rare tokens.
+Both use a prefix of 1,024 tokens, a suffix of 256, d=384, 2 bidirectional encoder layers, 6 decoder layers, a 16,384-token vocabulary
+and Mamba-2-style SSD blocks in pure PyTorch (not Mamba-3, no custom kernels).
+
+## Headline findings (v5 hybrid and trained control)
+Losses are in nats per token on 1,024 held-out windows. "Recall tokens" are rare target tokens that also occur in the prefix.
+
+- **Memory helps, and it must be the right memory.** The original v5 model gains 0.173 nats over no memory (3.704 vs 3.877).
+  Another article's memory costs +0.314 nats against the model's own, which is worse than no memory.
+- **Swapping the slots of the original v5 model for the last 32 states** costs +0.0034 nats overall and +0.041 nats on recall
+  tokens. This tests a decoder trained on the hybrid memory, not a separately trained model.
+- **A recency control trained from scratch removes that recall gap.** It reaches a recall loss of 4.4286, against 4.428 for the
+  original hybrid. It is 0.0339 nats lower than the hybrid retrain on recall tokens (article-clustered 95% CI
+  [-0.0573, -0.0106]); the overall loss difference is -0.0060 with a CI that includes 0 ([-0.0125, +0.0012]).
+- **Conclusion: no measured benefit of the learned writer over a trained recency memory.** There is one seed per model, and
+  the retrain had 1.9% more steps than the control, so this does not show that recency is better either.
+- In the original v5 model, 74% of the memory benefit remains at a 512-token gap. Exact recall of a planted fact (needle probe) is
+  0 at every depth. Needle runs with positive controls and the three-seed comparison (Phase D) are **not run**.
+
+## Exploratory pilot (v4, 64 slots)
+v4 is an earlier pilot, not the main model. All 64 slots were chosen by the writer, with no fixed tail and no memory dropout. It was
+trained on 150.1M tokens and stopped at step 90,069 of 96,854 (10.76 h). Its losses are not directly comparable with v5.
+
+- Suffix loss 3.716 vs 4.280 with no memory (−0.56 nats; the no-memory baseline is out of distribution, so this gain is inflated); val ppl 41.4.
+- The writer beats random/norm/stride selection when slots are swapped, but beats a fixed last-64 memory by only 0.017 nats. It is largely
+  recency-driven and does not favour rare tokens.
 - 93% of the benefit survives a 512-token gap, but exact recall of a planted fact (needle probe) fails.
-
-## Headline findings (v5, hybrid16_M32)
-- Fair no-memory baseline: memory gain 0.173 nats (3.704 vs 3.877). Wrong memory is worse than none (+0.313).
-- The writer now picks rare tokens (0.486 vs 0.360 in the prefix). A fixed last-32 memory matches the whole memory to within 0.003 nats, but eval v5_2 shows the writer picks add a small, significant gain on rare-token recall (0.100 nats over the tail) and their ranking beats random.
-- 74% of the benefit remains at a 512-token gap. Needle recall appears only when the needle is in the stored tail.
 
 **Start with [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md).** Details: [docs/model_summary.md](docs/model_summary.md), then [docs/findings.md](docs/findings.md) (v4), [docs/v5_findings.md](docs/v5_findings.md) (v5), and the cross-version report [docs/version_comparison.md](docs/version_comparison.md).
