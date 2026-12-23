@@ -1,0 +1,26 @@
+{
+  "source": "notebooks/training/train_v6.ipynb",
+  "total_steps": 30000,
+  "run_tag": "_p30k",
+  "presets": {
+    "C0": {},
+    "C1": {
+      "WRITER": "tail"
+    },
+    "C2": {
+      "WRITER": "tail",
+      "ENC_WINDOW": 32
+    },
+    "C3": {
+      "MODE": "suffix_only"
+    },
+    "C4": {
+      "MODE": "full_context",
+      "DEC_LAYERS": 12
+    },
+    "C5": {
+      "SEED": 4321
+    }
+  },
+  "note": "C4 (full context) stopped at step 16,401 of 30,000 and is not reported"
+}

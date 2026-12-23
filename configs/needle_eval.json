@@ -1,0 +1,40 @@
+{
+  "source": "notebooks/evaluation/eval_needle_v6.ipynb (cell N1)",
+  "NEEDLE": {
+    "INPUT_ROOT": "/kaggle/input",
+    "OUT": "/kaggle/working",
+    "RUNS": [
+      "lcmm_hybrid16_M32_pD",
+      "lcmm_tail_M32_pD",
+      "lcmm_tail_M32_encwin32_pD"
+    ],
+    "FT_RUNS": [
+      "lcmm_hybrid16_M32_pD",
+      "lcmm_tail_M32_pD"
+    ],
+    "TRIALS": 256,
+    "BATCH": 16,
+    "DEPTHS": [
+      0.05,
+      0.25,
+      0.5,
+      0.75,
+      0.9,
+      "end"
+    ],
+    "GAPS_B1": [
+      0,
+      16,
+      64,
+      160
+    ],
+    "FT_STEPS": 2000,
+    "FT_LR": 0.0003,
+    "FT_BATCH": 16,
+    "FT_NEEDLE_FRAC": 0.5,
+    "FT_WARMUP": 100,
+    "LM_CHECK_BATCHES": 40,
+    "BOOT": 1000,
+    "SEED": 4242
+  }
+}

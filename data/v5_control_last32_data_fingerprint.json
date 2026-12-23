@@ -1,0 +1,12 @@
+{
+  "tokenizer_sha256": "2aec29d00b9f6bf4d77c32bd34cf76af38c1d1aea29df86729a12e24ca91ab3f",
+  "vocab_size": 16384,
+  "n_tokens": 500091061,
+  "n_docs": 168794,
+  "n_train_docs": 167107,
+  "n_val_docs": 1687,
+  "first_eval_batch_sha256": "a8dd95da419448e1210fceb77f8380a68fbeeabcf401af0ab9f36091a0aa0268",
+  "eval_seed": 999,
+  "eval_batch": 16,
+  "recall_token_definition": "rare (outside top-1000 ids) target that occurs in the prefix"
+}

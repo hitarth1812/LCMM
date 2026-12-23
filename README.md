@@ -24,14 +24,65 @@ LCMM/
 │   ├── version_comparison.md  all versions compared (code changes + v4 vs v5 measured)
 │   ├── future_upgrades.md     roadmap: trained controls, writer, memory, data, eval, engineering
 │   ├── literature_review_2025_2026.xlsx  related work 2025–2026: abstract, pipeline, data, method, results
-│   └── notebook_history.md    what changed between notebook versions
+│   ├── notebook_history.md    what changed between notebook versions
+│   ├── v6_phase_b_findings.md retrain of the v5 config + writer diagnostics
+│   └── REPRODUCIBILITY.md     environments, which result comes from which run, what is missing
 ├── notebooks/
 │   ├── README.md              which notebook to run, in what order
-│   ├── training/              train_v1 / v2 / v4 / v5   (Kaggle T4, ≤12 h)
-│   ├── evaluation/            eval_suite_v1 … v5_2   (no retraining, paired bootstrap CIs)
-│   └── runs/                  executed Kaggle notebooks WITH outputs (source of all results)
+│   ├── training/              train_v1 … v6, the Phase C / D queues, train_v5_control_last32
+│   ├── evaluation/            eval_suite_v1 … v6, eval_needle_v6, eval_v5_control_last32
+│   └── runs/                  executed Kaggle notebooks WITH outputs
+├── scripts/                   quickstart.py, custom_selection.py, table and config export
+├── configs/                   notebook settings as JSON
+├── data/                      logs and records of the last-32 control run (no large files)
+├── results/                   summary of the 30,000-step controls
 └── checkpoint/                ckpt_lcmm_learned.pt  (not tracked by git, see .gitignore)
 ```
+
+## Install and quick start
+```powershell
+git clone https://github.com/hitarth1812/lcmm.git
+cd lcmm
+pip install -r requirements.txt        # versions of the control training run (Python 3.12, torch 2.10.0)
+python scripts/quickstart.py           # CPU demo, about 30 s: builds a tiny LCMM, shows what each memory rule keeps
+```
+Training and the real experiments run on Kaggle (GPU T4 x1); see [notebooks/README.md](notebooks/README.md) and
+[docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) (environments, configuration files in `configs/`, which result comes from which
+notebook, regenerating tables with `scripts/reproduce_phaseD_tables.py`, and a table of **unavailable** checkpoints and logs).
+A proposed versioned release is described in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+
+## Quickstart: Evaluating a Custom Selection Rule
+A rule receives the prefix tokens, the encoder states and the memory budget `M`, and returns the prefix positions to keep.
+It cannot see the suffix it is scored on. Run this from the repository root:
+
+```python
+import sys; sys.path.insert(0, "scripts")
+import torch
+from custom_selection import tiny_setup, load_setup, evaluate_rule
+
+def every_other(prefix, states, M):          # prefix (B, P), states (B, P, d)
+    B, P = prefix.shape
+    return torch.arange(P - 2 * M + 1, P, 2).expand(B, M)   # (B, M) slot positions
+
+model, windows, doc_ids = tiny_setup()       # untrained model, random tokens: a code check only
+# model, windows, doc_ids = load_setup("ckpt_lcmm_hybrid16_M32.pt", "data_dir")   # real evaluation
+evaluate_rule(model, windows, doc_ids, every_other)
+```
+
+It prints the suffix loss with the model's own memory, without memory and with your slots, plus a 95% article-clustered
+interval for the difference. `load_setup` needs a checkpoint and the training run's `tokens_hf.bin` and `docs_hf.npy`.
+The decoder is not retrained, so this tests a swap of slots, not a separately trained selection rule.
+
+## Pretrained Checkpoints
+Weights are not stored in git. Download link (Hugging Face Hub / Zenodo): `[CHECKPOINT_URL]`
+
+| File | Training steps | Parameters |
+|---|---|---|
+| `ckpt_v5_control_last32.pt` (no writer, last 32 states) | 86,469 | 17,602,792 |
+| `ckpt_lcmm_hybrid16_M32.pt` (learned hybrid, retrain of v5) | 88,150 | 17,751,017 |
+
+The original v5 checkpoint (step 86,469) is not part of this list; see
+[docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
 
 ## Quick facts
 

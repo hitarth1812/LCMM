@@ -1,0 +1,79 @@
+{
+  "source": "notebooks/training/train_v6_phaseD_queue.ipynb (cell Q1)",
+  "settings": {
+    "SEEDS": [
+      1234,
+      4321,
+      2468
+    ],
+    "TOTAL_STEPS_D": 30000,
+    "ARMS": {
+      "hyb": {},
+      "tail": {
+        "WRITER": "tail"
+      },
+      "rec": {
+        "WRITER": "tail",
+        "ENC_WINDOW": 32
+      },
+      "rand": {
+        "WRITER": "random"
+      }
+    },
+    "ARM_LABEL": {
+      "hyb": "learned hybrid (16+16)",
+      "tail": "last-32 summary",
+      "rec": "true recency (32-token encoder)",
+      "rand": "random 32 (trained)"
+    },
+    "QUEUE": [
+      [
+        "hyb",
+        4321
+      ],
+      [
+        "rec",
+        1234
+      ],
+      [
+        "tail",
+        1234
+      ],
+      [
+        "hyb",
+        1234
+      ],
+      [
+        "tail",
+        4321
+      ],
+      [
+        "rec",
+        4321
+      ],
+      [
+        "hyb",
+        2468
+      ],
+      [
+        "rec",
+        2468
+      ],
+      [
+        "tail",
+        2468
+      ],
+      [
+        "rand",
+        1234
+      ]
+    ],
+    "ADOPT": {},
+    "EQUIV_MARGIN": 0.01,
+    "MIN_START_MIN": 60,
+    "OOM_FALLBACK": {
+      "BATCH": 8,
+      "ACCUM": 2
+    }
+  }
+}

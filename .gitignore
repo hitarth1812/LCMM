@@ -1,4 +1,6 @@
-# Trained weights (~213 MB) are not tracked in git.
-checkpoint/*.pt
+# Trained weights (~213 MB each) and token files are not tracked in git.
+*.pt
 *.bin
 *.npy
+__pycache__/
+*.pyc
