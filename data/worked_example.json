@@ -1,0 +1,103 @@
+{
+ "windows": 1024,
+ "recall_tokens": 37563,
+ "hybrid_recall_loss": 4.42752871513631,
+ "groups": {
+  "picks": {
+   "targets": 1237,
+   "probability": {
+    "hybrid": 0.20803809463641212,
+    "hybrid_none": 0.07019381865014468,
+    "recency": 0.1398547979904272,
+    "recency_none": 0.0700587283091062
+   },
+   "loss": {
+    "hybrid": 4.801042287669217,
+    "hybrid_none": 6.813083799485785,
+    "recency": 5.4467537050241654,
+    "recency_none": 6.7959681976083655
+   },
+   "recency_minus_hybrid": [
+    0.6457114173549484,
+    0.5278430263222943,
+    0.763073524329212
+   ]
+  },
+  "tail": {
+   "targets": 3105,
+   "probability": {
+    "hybrid": 0.19883540530016774,
+    "hybrid_none": 0.07054849704456286,
+    "recency": 0.1580276539424267,
+    "recency_none": 0.07298923932617464
+   },
+   "loss": {
+    "hybrid": 4.741516537610121,
+    "hybrid_none": 6.500248758195586,
+    "recency": 5.033058908110026,
+    "recency_none": 6.469772000693088
+   },
+   "recency_minus_hybrid": [
+    0.2915423704999046,
+    0.2189917639033769,
+    0.36831043935977176
+   ]
+  },
+  "neither": {
+   "targets": 17800,
+   "probability": {
+    "hybrid": 0.09445600495286548,
+    "hybrid_none": 0.07553392502221185,
+    "recency": 0.10100562754867294,
+    "recency_none": 0.07593244515898412
+   },
+   "loss": {
+    "hybrid": 5.740623848645303,
+    "hybrid_none": 6.243433254596772,
+    "recency": 5.628948456658782,
+    "recency_none": 6.210575444720953
+   },
+   "recency_minus_hybrid": [
+    -0.11167539198651989,
+    -0.13360207991951786,
+    -0.08828787337923989
+   ]
+  }
+ },
+ "examples": {
+  "neither": {
+   "window": 0,
+   "article": 1387,
+   "token": "Construction",
+   "suffix_position": 59,
+   "source_position": 605,
+   "source_tokens_before_cut": 419,
+   "occurrences_in_prefix": 1,
+   "probability": {
+    "hybrid": 0.0008421855163760483,
+    "hybrid_none": 0.0006209709099493921,
+    "recency": 8.023302507353947e-05,
+    "recency_none": 8.405614789808169e-05
+   },
+   "source_text": "oker Flat Research Range in Fairbanks, Alaska. Construction of the road up to",
+   "target_text": " cables between Harstad on the mainland and Longyearbyen."
+  },
+  "picks": {
+   "window": 10,
+   "article": 1026,
+   "token": "Stakes",
+   "suffix_position": 25,
+   "source_position": 838,
+   "source_tokens_before_cut": 186,
+   "occurrences_in_prefix": 15,
+   "probability": {
+    "hybrid": 0.4928392469882965,
+    "hybrid_none": 0.00682095205411315,
+    "recency": 0.7934120297431946,
+    "recency_none": 0.025133414193987846
+   },
+   "source_text": "\nRelkino began his third season in the Westbury Stakes over ten furlongs",
+   "target_text": "-beaten when finishing fourth to Jellaby in the Queen Anne"
+  }
+ }
+}
