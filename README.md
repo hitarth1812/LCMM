@@ -36,7 +36,7 @@ LCMM/
 │   ├── evaluation/            eval_suite_v1 … v6, eval_needle_v6, eval_v5_control_last32
 │   └── runs/                  executed Kaggle notebooks WITH outputs
 ├── run                        Code Ocean entry point (runs the two CPU demos)
-├── scripts/                   quickstart.py, custom_selection.py, table and config export
+├── scripts/                   quickstart.py, custom_selection.py, rule_study.py, paired_same_step.py, exports
 ├── configs/                   notebook settings as JSON
 ├── data/                      logs and records of the last-32 control run (no large files)
 ├── results/                   summary of the 30,000-step controls
@@ -86,17 +86,25 @@ It prints the suffix loss with the model's own memory, without memory and with y
 interval for the difference. `load_setup` needs a checkpoint and the training run's `tokens_hf.bin` and `docs_hf.npy`.
 The decoder is not retrained, so this tests a swap of slots, not a separately trained selection rule.
 
+Pass `rare=rare_tokens("data_dir")` to get recall loss too (the loss on rare tokens that occur in the prefix).
+`python scripts/rule_study.py CHECKPOINT DATA_DIR OUT.json` scores six hand-written rules; the results for the original
+hybrid and the control are in `data/rule_study_*.json`. As a swap, keeping the 16 most recent rare tokens beside the last
+16 states lowers recall loss by 0.029 (hybrid) and 0.047 (control) and raises overall loss by 0.0015 and 0.0088. No model
+has been trained with that rule.
+
 ## Pretrained Checkpoints
-Weights are not stored in git and are not public. They are available from the author on request.
+Weights are not stored in git. They are attached to [release v1.0.2](https://github.com/hitarth1812/LCMM/releases/tag/v1.0.2), with the tokenizer (`tokenizer_hf.json`),
+the article index (`docs_hf.npy`) and checksums.
 
-| File | Training steps | Parameters |
-|---|---|---|
-| `ckpt_v5_control_last32.pt` (no writer, last 32 states) | 86,469 | 17,602,792 |
-| `ckpt_lcmm_hybrid16_M32.pt` (learned hybrid, original v5) | 86,469 | 17,751,017 |
-| `ckpt_lcmm_hybrid16_M32.pt` (learned hybrid, retrain of v5) | 88,150 | 17,751,017 |
+| File | Memory rule | Training steps | Parameters | Availability |
+|---|---|---|---|---|
+| `lcmm_v5_original_step86469.pt` | learned hybrid, original v5 | 86,469 | 17,751,017 | release v1.0.2 |
+| `lcmm_control_last32_step86469.pt` | last 32 states, no writer | 86,469 | 17,602,792 | release v1.0.2 |
+| `ckpt_lcmm_hybrid16_M32.pt` | learned hybrid, retrain of v5 | 88,150 | 17,751,017 | from the author on request |
 
-The two hybrid files have the same name, so check the training step. The original v5 checkpoint was recovered after release
-v1.0.1 and reproduces its first evaluation; its training log was not retained. See
+The files hold weights and configuration only, so training cannot be resumed from them. Scoring also needs `tokens_hf.bin`,
+which the training notebook rebuilds from the public corpus with the released tokenizer. The original v5 checkpoint was
+recovered after release v1.0.1 and reproduces its first evaluation; its training log was not retained. See
 [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
 
 ## Quick facts

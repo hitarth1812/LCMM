@@ -1,5 +1,13 @@
-# Unreleased (after v1.0.1)
+# v1.0.3
 
+- New: `scripts/rule_study.py` scores six hand-written selection rules on a trained checkpoint; results for the original hybrid
+  and the control are in `data/`. `evaluate_rule` also reports recall loss when given `rare=`.
+- Documentation points to the checkpoints attached to release v1.0.2.
+
+# v1.0.2
+
+- Checkpoints of the original v5 hybrid and the last-32 control, the tokenizer and the article index are attached to the
+  [release](https://github.com/hitarth1812/LCMM/releases/tag/v1.0.2). The repeat of the hybrid is not.
 - The original v5 checkpoint (step 86,469), listed below as not retained, has been recovered. It reproduces its first evaluation.
 - New: the same-step comparison with the last-32 control (per-window losses in `data/`, `scripts/paired_same_step.py`,
   `notebooks/evaluation/eval_v5_original_vs_control.ipynb`). No difference is detected in loss, recall loss or recall top-1.

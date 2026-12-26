@@ -57,15 +57,29 @@ def load_setup(ckpt_path, data_dir, n_windows=1024, seed=999):
     return model, torch.cat([w for w, _ in batches]), np.concatenate([d for _, d in batches])
 
 
+def token_counts(data_dir, vocab=16384):
+    """Token frequencies of the first 50M corpus tokens (the sample that defines 'rare' in the evaluations)."""
+    tokens = np.memmap(os.path.join(data_dir, "tokens_hf.bin"), dtype=np.uint16, mode="r")
+    return np.bincount(tokens[:50_000_000], minlength=vocab)[:vocab]
+
+
+def rare_tokens(data_dir, vocab=16384, top=1000):
+    """Boolean mask over the vocabulary: True outside the `top` most frequent ids. Pass it as evaluate_rule(rare=...)."""
+    tokens = np.memmap(os.path.join(data_dir, "tokens_hf.bin"), dtype=np.uint16, mode="r")
+    return torch.from_numpy(_G["build_rare_mask"](tokens, vocab, top))
+
+
 @torch.no_grad()
-def evaluate_rule(model, windows, doc_ids, rule, batch=16, device=None, boot=1000):
+def evaluate_rule(model, windows, doc_ids, rule, batch=16, device=None, boot=1000, rare=None):
     """Suffix loss (nats/token) with the model's own memory, without memory, and with your rule's slots.
-    Returns (and prints) the three losses and rule - own with a 95% article-clustered bootstrap interval."""
+    Returns (and prints) the three losses and rule - own with a 95% article-clustered bootstrap interval.
+    With rare=rare_tokens(data_dir) it also reports recall loss: the loss on rare targets that occur in the prefix."""
     dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
     assert not model.n_state_slots and not getattr(model, "enc_window", 0), "state-slot / windowed-encoder models are not supported"
     model = model.to(dev).eval()
     P, S, M = model.P, model.S, model.M
     sums = {"own memory": [], "no memory": [], "your rule": []}
+    rsums, n_rec = {k: [] for k in sums}, []
     for i in range(0, len(windows), batch):
         w = windows[i:i + batch].to(dev)
         prefix, suffix, target = w[:, :P], w[:, P:P + S], w[:, P + 1:P + S + 1]
@@ -80,9 +94,14 @@ def evaluate_rule(model, windows, doc_ids, rule, batch=16, device=None, boot=100
             logits = {"own memory": model(w, tau=0.0)[0],
                       "no memory": model(w, tau=0.0, no_memory=True)[0],
                       "your rule": _G["decode"](model, suffix, _G["build_mem"](model, h, idx))}
+        if rare is not None:
+            recall = (target.unsqueeze(-1) == prefix.unsqueeze(1)).any(-1) & rare.to(dev)[target]
+            n_rec.append(recall.sum(1).double().cpu().numpy())
         for name, lg in logits.items():
             nll = F.cross_entropy(lg.float().transpose(1, 2), target, reduction="none")   # (B, S)
             sums[name].append(nll.sum(1).double().cpu().numpy())
+            if rare is not None:
+                rsums[name].append((nll * recall).sum(1).double().cpu().numpy())
     sums = {k: np.concatenate(v) for k, v in sums.items()}
     n_tok = np.full(len(windows), S, dtype=float)
     loss = {k: float(v.sum() / n_tok.sum()) for k, v in sums.items()}
@@ -90,8 +109,17 @@ def evaluate_rule(model, windows, doc_ids, rule, batch=16, device=None, boot=100
     print(f"{len(windows)} windows | {idx.shape[1]} slots from your rule (model budget M={M})")
     for name, value in loss.items():
         print(f"  {name:<11} loss {value:.4f}")
-    print(f"  your rule - own memory: {diff:+.4f} [95% article CI {lo:+.4f}, {hi:+.4f}]  (negative = your rule is better)")
-    return dict(loss=loss, delta=float(diff), ci=(float(lo), float(hi)))
+    print(f"  your rule - own memory: {diff:+.4f} [95% article CI {lo:+.4f}, {hi:+.4f}]  (<0: rule better)")
+    out = dict(loss=loss, delta=float(diff), ci=(float(lo), float(hi)))
+    if rare is not None:
+        rsums = {k: np.concatenate(v) for k, v in rsums.items()}
+        n = np.concatenate(n_rec)
+        d, a, b = _G["boot_ci_cluster"](rsums["your rule"] - rsums["own memory"], n, doc_ids, boot, 0)
+        out.update(recall={k: float(v.sum() / n.sum()) for k, v in rsums.items()}, recall_tokens=int(n.sum()),
+                   recall_delta=float(d), recall_ci=(float(a), float(b)))
+        print(f"  recall loss ({int(n.sum()):,} rare tokens): own {out['recall']['own memory']:.4f} | "
+              f"your rule - own: {d:+.4f} [{a:+.4f}, {b:+.4f}]")
+    return out
 
 
 if __name__ == "__main__":

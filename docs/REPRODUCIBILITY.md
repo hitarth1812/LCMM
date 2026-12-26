@@ -71,6 +71,7 @@ bootstrap intervals, writer diagnostics) on the saved per-window files. The inpu
 | Trained last-32 control vs the original v5 hybrid (same 86,469 steps, paired, one seed each) | `../data/v5_control_last32_paired_vs_v5_original.csv`; recomputed by `scripts/paired_same_step.py`; procedure in `notebooks/evaluation/eval_v5_original_vs_control.ipynb` |
 | Trained last-32 control vs the retrained learned hybrid (paired, one seed each) | `notebooks/runs/eval_v5_control_last32_executed.ipynb`; training logs in `data/` |
 | Retrain (88,150 steps) ablations, writer diagnostics D1-D6, article-clustered intervals | `notebooks/runs/train_v6_hybrid16_M32_executed.ipynb`, `eval_suite_v6_hybrid16_M32_executed.ipynb` |
+| Six hand-written rules swapped into the original v5 hybrid and the control (software paper) | `../data/rule_study_*.json`, written by `scripts/rule_study.py` (RTX 3050, torch 2.5.1+cu121, 189 s per model) |
 | Phase C single-seed controls | [`../results/phase_c_summary.md`](../results/phase_c_summary.md), `notebooks/runs/train_v6_C*_executed.ipynb`, `train_v6_phaseC_queue_C5_C2_C3_C4partial_executed.ipynb` |
 | Three-seed comparison on one tokenizer | Phase D: **NOT RUN yet** |
 | Needle positive controls, token-level accuracy, top-k, MRR | `eval_needle_v6.ipynb`: **NOT RUN yet** |
@@ -82,10 +83,10 @@ bootstrap intervals, writer diagnostics) on the saved per-window files. The inpu
 |---|---|
 | Executed notebooks with outputs (`notebooks/runs/`) | in the repository |
 | v4 checkpoint (`ckpt_lcmm_learned.pt`, 213 MB) | on the author's disk, excluded from git by `.gitignore` |
-| v5 checkpoint (`lcmm_hybrid16_M32`, step 86,469) | recovered after release v1.0.1; it reproduces its first evaluation (loss 3.7039, recall loss 4.4275, recall top-1 0.3157, 37,563 recall tokens). Not public; available from the author on request |
+| v5 checkpoint (`lcmm_hybrid16_M32`, step 86,469) | recovered after release v1.0.1; it reproduces its first evaluation (loss 3.7039, recall loss 4.4275, recall top-1 0.3157, 37,563 recall tokens). Public: attached to release v1.0.2 as `lcmm_v5_original_step86469.pt` |
 | v5 **training log** | **not retained**. The v5 test-time exchanges and ablations have window-level intervals only |
 | v6 retrain checkpoint (88,150 steps) and Phase C checkpoints (C0, C1, C2, C3, C5) | not public; available from the author on request |
-| Last-32 control checkpoint (86,469 steps) | not public; available from the author on request |
+| Last-32 control checkpoint (86,469 steps) | public: attached to release v1.0.2 |
 | Per-window results of the control evaluation (`eval_control_bundle.zip`) | **not downloaded yet**; only the rounded tables in the executed notebook (see `../data/README.md`) |
 | C4 (full context, 12 layers) | stopped at step 16,401 of 30,000; unfinished, not reported |
 | Phase D and needle outputs | **NOT RUN yet** |

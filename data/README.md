@@ -21,6 +21,7 @@ article, `*_sum` columns are sums over the tokens of a window.
 | `v5_control_last32_paired_vs_v5_original.csv` | paired differences with window and article-clustered intervals |
 | `v5_original_vs_control_eval_summary.json` | all sections of that run, and the check that the hybrid reproduces its first evaluation |
 | `v5_original_checkpoint_info.json` | step, training time and parameter count stored in the original v5 checkpoint |
+| `rule_study_hybrid_step86469.json`, `rule_study_control_step86469.json` | six hand-written rules swapped into the original hybrid and the control (`scripts/rule_study.py`, same 1,024 windows) |
 
 `python scripts/paired_same_step.py` recomputes the paired table from the two CSVs.
 
