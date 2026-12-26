@@ -1,3 +1,9 @@
+# Unreleased (after v1.0.1)
+
+- The original v5 checkpoint (step 86,469), listed below as not retained, has been recovered. It reproduces its first evaluation.
+- New: the same-step comparison with the last-32 control (per-window losses in `data/`, `scripts/paired_same_step.py`,
+  `notebooks/evaluation/eval_v5_original_vs_control.ipynb`). No difference is detected in loss, recall loss or recall top-1.
+
 # LCMM v1.0.1
 
 v1.0.1 is v1.0.0 plus a Code Ocean run script, documentation corrections and figure label fixes. The model, training and evaluation

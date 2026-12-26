@@ -1,0 +1,7 @@
+{
+ "checkpoint": "ckpt_lcmm_hybrid16_M32.pt (original v5)",
+ "step": 86469,
+ "train_time_seconds": 35040.57,
+ "parameters": 17751017,
+ "source": "state dict of the recovered checkpoint"
+}

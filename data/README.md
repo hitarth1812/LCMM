@@ -9,13 +9,28 @@ Small text outputs copied from the Kaggle training run. No checkpoints, tokens o
 | `v5_control_last32_train_log.csv`, `v5_control_last32_loss_curve.csv`, `v5_control_last32_val_log.jsonl` | training and periodic validation losses |
 | `results_v5_control_last32.json` | final training-time evaluation and the full configuration |
 
+## Same-step comparison with the original v5 hybrid
+
+Both checkpoints at step 86,469, scored in one run on the same 1,024 windows (RTX 3050, torch 2.5.1). `doc_id` identifies the
+article, `*_sum` columns are sums over the tokens of a window.
+
+| File | Content |
+|---|---|
+| `v5_hybrid16_M32_per_window.csv` | per-window losses and hits of the original v5 hybrid |
+| `v5_control_last32_per_window.csv` | the same for the control, from the same run |
+| `v5_control_last32_paired_vs_v5_original.csv` | paired differences with window and article-clustered intervals |
+| `v5_original_vs_control_eval_summary.json` | all sections of that run, and the check that the hybrid reproduces its first evaluation |
+| `v5_original_checkpoint_info.json` | step, training time and parameter count stored in the original v5 checkpoint |
+
+`python scripts/paired_same_step.py` recomputes the paired table from the two CSVs.
+
 ## Not here yet
 
-The evaluation notebook writes four more files into `eval_control_bundle.zip`. They have **not** been downloaded from
-Kaggle, so they are not in this folder:
+The Kaggle evaluation against the **retrain** writes four files into `eval_control_bundle.zip`. They have **not** been
+downloaded, so they are not in this folder:
 
 - `v5_control_last32_eval_summary.json`
-- `v5_control_last32_per_window.csv`
+- `v5_control_last32_per_window.csv` (the file of that name here comes from the same-step run above)
 - `hybrid16_M32_step88150_per_window.csv`
 - `v5_control_last32_paired_vs_hybrid.csv`
 

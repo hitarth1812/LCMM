@@ -10,6 +10,7 @@ beyond what was executed; items not yet run are marked **NOT RUN**.
 | Paper runs (training, evaluation) | Kaggle, Tesla T4 16 GB, Python 3.12.13, torch 2.10.0+cu128 | printed in the executed notebooks under `notebooks/runs/` |
 | Last-32 control training | Kaggle, Tesla T4, Python 3.12.13, torch 2.10.0+cu128; **all package versions recorded** and pinned in [`../requirements.txt`](../requirements.txt) | [`../data/v5_control_last32_env.txt`](../data/v5_control_last32_env.txt) |
 | Last-32 control evaluation (with the paired comparison) | Kaggle, Tesla T4, Python 3.13.16, torch 2.11.0+cu130 (other package versions not recorded) | `notebooks/runs/eval_v5_control_last32_executed.ipynb` |
+| Same-step comparison, original v5 hybrid against the control | Windows 11, RTX 3050 6 GB, Python 3.10.11, torch 2.5.1+cu121 | [`../data/v5_original_vs_control_eval_summary.json`](../data/v5_original_vs_control_eval_summary.json), per-window CSVs in `data/` |
 | Local checks of `scripts/` and of the notebooks on tiny data | Windows 11, Python 3.10.11, torch 2.5.1 (CPU or RTX 3050 6 GB). A fresh install of the pinned versions has **NOT** been tested | this repository |
 | Phase D and needle notebooks | any Kaggle T4 | each writes `environment.json` (Python, torch, CUDA, GPU, versions of numpy / tokenizers / datasets / ..., full `pip freeze`) into its output |
 
@@ -67,6 +68,7 @@ bootstrap intervals, writer diagnostics) on the saved per-window files. The inpu
 | Paper item | Source |
 |---|---|
 | v5 memory ablations, selection swaps, needle (zero-shot), gap | `notebooks/runs/eval_suite_v5_2_hybrid16_M32_executed.ipynb` (v5 checkpoint) |
+| Trained last-32 control vs the original v5 hybrid (same 86,469 steps, paired, one seed each) | `../data/v5_control_last32_paired_vs_v5_original.csv`; recomputed by `scripts/paired_same_step.py`; procedure in `notebooks/evaluation/eval_v5_original_vs_control.ipynb` |
 | Trained last-32 control vs the retrained learned hybrid (paired, one seed each) | `notebooks/runs/eval_v5_control_last32_executed.ipynb`; training logs in `data/` |
 | Retrain (88,150 steps) ablations, writer diagnostics D1-D6, article-clustered intervals | `notebooks/runs/train_v6_hybrid16_M32_executed.ipynb`, `eval_suite_v6_hybrid16_M32_executed.ipynb` |
 | Phase C single-seed controls | [`../results/phase_c_summary.md`](../results/phase_c_summary.md), `notebooks/runs/train_v6_C*_executed.ipynb`, `train_v6_phaseC_queue_C5_C2_C3_C4partial_executed.ipynb` |
@@ -80,7 +82,8 @@ bootstrap intervals, writer diagnostics) on the saved per-window files. The inpu
 |---|---|
 | Executed notebooks with outputs (`notebooks/runs/`) | in the repository |
 | v4 checkpoint (`ckpt_lcmm_learned.pt`, 213 MB) | on the author's disk, excluded from git by `.gitignore` |
-| **v5 checkpoint** (`lcmm_hybrid16_M32`, step 86,469) and its **training log** | **not retained**; the v5 results can be inspected in the executed eval notebook but cannot be re-measured. Only window-level intervals exist for v5 |
+| v5 checkpoint (`lcmm_hybrid16_M32`, step 86,469) | recovered after release v1.0.1; it reproduces its first evaluation (loss 3.7039, recall loss 4.4275, recall top-1 0.3157, 37,563 recall tokens). Not public; available from the author on request |
+| v5 **training log** | **not retained**. The v5 test-time exchanges and ablations have window-level intervals only |
 | v6 retrain checkpoint (88,150 steps) and Phase C checkpoints (C0, C1, C2, C3, C5) | not public; available from the author on request |
 | Last-32 control checkpoint (86,469 steps) | not public; available from the author on request |
 | Per-window results of the control evaluation (`eval_control_bundle.zip`) | **not downloaded yet**; only the rounded tables in the executed notebook (see `../data/README.md`) |

@@ -149,8 +149,10 @@ In v5 a wrong memory is worse than none, so the decoder really relies on its mem
 
 ### 4.3 The writer: from recency cache to rare-token picks, without a measured benefit
 The table below comes from swaps and drops inside decoders trained with their own memory. A last-32 control trained from scratch
-(`v5_control_last32`, no writer, one seed) matches the original v5 hybrid on recall loss (4.4286 vs 4.428) and is 0.0339 nats lower than the
-hybrid retrain (article-clustered 95% CI [-0.0573, -0.0106]). So there is no measured benefit of the learned writer over a trained recency memory.
+(`v5_control_last32`, no writer, one seed) shows no detectable difference from the original v5 hybrid at the same 86,469 steps: recall loss differs by +0.0010 nats
+(article-clustered 95% CI [-0.0178, +0.0200]) and loss by +0.0008 ([-0.0039, +0.0052]). Against the hybrid retrain it is 0.0339 nats lower on
+recall ([-0.0573, -0.0106]), about as much as the two hybrid runs differ from each other. So there is no measured benefit of the learned writer
+over a trained recency memory.
 
 | | v4 writer | v5 writer picks (v5_2) |
 |---|---|---|

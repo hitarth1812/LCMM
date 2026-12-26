@@ -1,0 +1,7 @@
+comparison,mean difference,window CI,article-clustered CI (primary),article CI excludes 0,unit
+delta_val_loss  = control - v5 (own memory),0.0008253331179730594,"[-0.0036, +0.0051]","[-0.0039, +0.0052]",False,nats/token
+delta_recall_loss = control - v5 (own memory),0.0010496027740087733,"[-0.0148, +0.0175]","[-0.0178, +0.0200]",False,nats/token
+delta_recall_top1 = control - v5 (own memory),-0.0027686819476612622,"[-0.0063, +0.0004]","[-0.0066, +0.0009]",False,accuracy
+(context) delta no-memory val loss,0.010818043199833483,"[+0.0067, +0.0150]","[+0.0062, +0.0151]",True,nats/token
+(context) delta memory gain (none - own),0.009992710081860423,"[+0.0070, +0.0131]","[+0.0062, +0.0137]",True,nats/token
+(context) delta wrong-article penalty (other - own),0.029812447901349515,"[+0.0251, +0.0344]","[+0.0242, +0.0355]",True,nats/token

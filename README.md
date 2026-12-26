@@ -92,9 +92,11 @@ Weights are not stored in git and are not public. They are available from the au
 | File | Training steps | Parameters |
 |---|---|---|
 | `ckpt_v5_control_last32.pt` (no writer, last 32 states) | 86,469 | 17,602,792 |
+| `ckpt_lcmm_hybrid16_M32.pt` (learned hybrid, original v5) | 86,469 | 17,751,017 |
 | `ckpt_lcmm_hybrid16_M32.pt` (learned hybrid, retrain of v5) | 88,150 | 17,751,017 |
 
-The original v5 checkpoint (step 86,469) and its training log were not retained; see
+The two hybrid files have the same name, so check the training step. The original v5 checkpoint was recovered after release
+v1.0.1 and reproduces its first evaluation; its training log was not retained. See
 [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
 
 ## Quick facts
@@ -116,11 +118,14 @@ Losses are in nats per token on 1,024 held-out windows. "Recall tokens" are rare
   Another article's memory costs +0.314 nats against the model's own, which is worse than no memory.
 - **Swapping the slots of the original v5 model for the last 32 states** costs +0.0034 nats overall and +0.041 nats on recall
   tokens. This tests a decoder trained on the hybrid memory, not a separately trained model.
-- **A recency control trained from scratch removes that recall gap.** It reaches a recall loss of 4.4286, against 4.428 for the
-  original hybrid. It is 0.0339 nats lower than the hybrid retrain on recall tokens (article-clustered 95% CI
-  [-0.0573, -0.0106]); the overall loss difference is -0.0060 with a CI that includes 0 ([-0.0125, +0.0012]).
-- **Conclusion: no measured benefit of the learned writer over a trained recency memory.** There is one seed per model, and
-  the retrain had 1.9% more steps than the control, so this does not show that recency is better either.
+- **A recency control trained from scratch shows no detectable difference from the learned hybrid.** Against the original v5 model, at the same 86,469
+  steps and on identical windows, control minus hybrid is +0.0008 nats in loss (95% article-clustered CI [-0.0039, +0.0052]),
+  +0.0010 in recall loss ([-0.0178, +0.0200]) and -0.0028 in recall top-1 accuracy ([-0.0066, +0.0009]).
+  `python scripts/paired_same_step.py` recomputes this from the per-window losses in `data/`.
+- **Against the hybrid retrain** the control is 0.0339 nats lower on recall tokens ([-0.0573, -0.0106]; loss -0.0060,
+  [-0.0125, +0.0012]). The two hybrid runs themselves differ by 0.0349 on recall, and the retrain had 1.9% more steps.
+- **Conclusion: no measured benefit of the learned writer over a trained recency memory.** At equal steps there is no
+  measured difference in the other direction either. There is one seed per model.
 - In the original v5 model, 74% of the memory benefit remains at a 512-token gap. Exact recall of a planted fact (needle probe) is
   0 at every depth. Needle runs with positive controls and the three-seed comparison (Phase D) are **not run**.
 
